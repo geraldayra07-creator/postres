@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mango Postres | Fidelidad</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Cargar base de datos
+            let database = JSON.parse(localStorage.getItem('pink_db')) || {};
+            let usuarioABorrar = null;
+
+            window.mostrarMensaje = function(texto, esError = false) {
+                const toast = document.getElementById('toast');
+                toast.innerText = texto;
+                toast.style.background = esError ? '#ff7675' : '#55efc4';
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 3000);
+            };
+
+            window.confirmarAccion = function(email) {
+                usuarioABorrar = email;
+                document.getElementById('modal-text').innerText = `¿Eliminar a ${database[email].nombre}?`;
+                document.getElementById('overlay').style.display = 'flex';
+            };
+
+            window.cerrarModal = function(confirmado) {
+                document.getElementById('overlay').style.display = 'none';
+                if (confirmado && usuarioABorrar) {
+                    delete database[usuarioABorrar];
+                    localStorage.setItem('pink_db', JSON.stringify(database));
+                    actualizarPanelAdmin();
+                    mostrarMensaje("Usuario eliminado", true);
+                }
+                usuarioABorrar = null;
+            };
+
+            window.registrarUsuario = function() {
+                const nombre = document.getElementById('reg-name').value.trim();
+                const email = document.getElementById('reg-email').value.trim().toLowerCase();
+                
+                if (!nombre || !email) return mostrarMensaje("Llena los campos", true);
+
+                // IMPORTANTE: Actualizar objeto y guardar en localStorage
+                if (!database[email]) {
+                    database[email] = { nombre: nombre, visitas: 0 };
+                    localStorage.setItem('pink_db', JSON.stringify(database));
+                }
+                abrirTarjeta(email);
+            };
+
+            window.validarAdmin = function() {
+                const pass = document.getElementById('admin-pass').value;
+                if (pass === "Mango2024") {
+                    document.getElementById('admin-pass').value = '';
+                    actualizarPanelAdmin();
+                    cambiarPantalla('view-admin');
+                } else {
+                    mostrarMensaje("Clave incorrecta", true);
+                }
+            };
+
+            window.actualizarPanelAdmin = function() {
+                const filtro = document.getElementById('admin-search').value.toLowerCase();
+                const lista = document.getElementById('admin-user-list');
+                lista.innerHTML = '';
+                const usuarios = Object.keys(database);
+                
+                const filtrados = usuarios.filter(email => 
+                    email.includes(filtro) || database[email].nombre.toLowerCase().includes(filtro)
+                );
+
+                if (filtrados.length === 0) {
+                    lista.innerHTML = '<p style="color:#aaa; text-align:center;">No hay resultados</p>';
+                    return;
+                }
+
+                filtrados.forEach(email => {
+                    const user = database[email];
+                    const item = document.createElement('div');
+                    item.className = 'user-admin-card';
+                    item.innerHTML = `
+                        <div style="text-align: left; flex-grow: 1;">
+                            <strong>${user.nombre}</strong><br>
+                            <small>${email}</small><br>
+                            <span style="font-size: 12px; color: var(--rosa-s);">Visitas: ${user.visitas}/10</span>
+                        </div>
+                        <div style="display: flex; gap: 5px;">
+                            <button onclick="sumarPuntoDirecto('${email}')" class="btn-sm btn-add">+1</button>
+                            <button onclick="confirmarAccion('${email}')" class="btn-sm btn-del">🗑️</button>
+                        </div>
+                    `;
+                    lista.appendChild(item);
+                });
+            };
+
+            window.sumarPuntoDirecto = function(email) {
+                if (database[email].visitas < 10) {
+                    database[email].visitas++;
+                    mostrarMensaje(`+1 para ${database[email].nombre}`);
+                } else {
+                    database[email].visitas = 0;
+                    mostrarMensaje(`¡Tarjeta renovada!`);
+                }
+                localStorage.setItem('pink_db', JSON.stringify(database));
+                actualizarPanelAdmin();
+            };
+
+            window.abrirTarjeta = function(email) {
+                const user = database[email];
+                document.getElementById('user-greeting').innerText = "Hola, " + user.nombre;
+                document.getElementById('count-visitas').innerText = user.visitas;
+                const grid = document.getElementById('user-grid');
+                grid.innerHTML = '';
+                for(let i=1; i<=10; i++) {
+                    const punto = document.createElement('div');
+                    punto.className = 'punto' + (i <= user.visitas ? ' lleno' : '');
+                    punto.innerText = i === 10 ? '🎁' : (i <= user.visitas ? '✓' : i);
+                    grid.appendChild(punto);
+                }
+                cambiarPantalla('view-user');
+            };
+
+            window.cambiarPantalla = function(id) {
+                document.querySelectorAll('.card').forEach(c => c.style.display = 'none');
+                document.getElementById(id).style.display = 'block';
+            };
+        });
+    </script>
+    <style>
+        :root { --rosa-f: #FFF5F7; --rosa-m: #FFB7C5; --rosa-s: #FF8E9E; --txt: #5D4037; --rojo-soft: #ffccd5; }
+        
+        body { 
+            font-family: 'Quicksand', sans-serif;
+            background: var(--rosa-f); 
+            color: var(--txt); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            overflow: hidden; 
+        }
+
+        /* ESTILO MANUSCRITO */
+        h1 { 
+            font-family: 'Dancing Script', cursive; 
+            font-size: 2.8rem;
+            color: var(--rosa-s);
+            margin-bottom: 5px;
+        }
+
+        .card { background: white; width: 90%; max-width: 380px; padding: 30px 20px; border-radius: 30px; box-shadow: 0 10px 25px rgba(255,142,158,0.2); text-align: center; display: none; max-height: 85vh; overflow-y: auto; position: relative; }
+        .active-init { display: block; }
+        
+        input { font-family: 'Quicksand', sans-serif; width: 100%; padding: 15px; margin: 10px 0; border: 2px solid #f0f0f0; border-radius: 15px; box-sizing: border-box; outline: none; transition: 0.3s; }
+        input:focus { border-color: var(--rosa-m); }
+        
+        button { font-family: 'Quicksand', sans-serif; width: 100%; padding: 15px; background: var(--rosa-s); color: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: all 0.2s ease; }
+        button:active { transform: scale(0.96); filter: brightness(0.9); }
+        
+        #toast { position: fixed; bottom: -60px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 25px; border-radius: 25px; font-size: 14px; transition: 0.4s; z-index: 3000; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        #toast.show { bottom: 30px; }
+        #overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); display: none; justify-content: center; align-items: center; z-index: 2000; }
+        .modal { background: white; padding: 25px; border-radius: 25px; width: 85%; max-width: 300px; text-align: center; }
+        
+        .grid-puntos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 25px 0; }
+        .punto { width: 45px; height: 45px; border: 2px dashed var(--rosa-m); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--rosa-m); font-size: 14px; }
+        .punto.lleno { background: var(--rosa-m); color: white; border-style: solid; }
+        
+        .user-admin-card { display: flex; justify-content: space-between; align-items: center; background: #fffafb; padding: 12px; border-radius: 15px; margin-bottom: 10px; border: 1px solid #f9ebed; }
+        .btn-sm { width: auto; padding: 8px 12px; margin: 0; font-size: 14px; border-radius: 10px; }
+        .btn-add { background: #dc983e; }
+        .btn-del { background: var(--rojo-soft); color: #d63031; }
+        .admin-link { font-size: 12px; margin-top: 25px; color: #bbb; cursor: pointer; display: block; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div id="toast">Mensaje</div>
+
+    <div id="overlay">
+        <div class="modal">
+            <h3 id="modal-text" style="margin-top:0">¿Eliminar?</h3>
+            <button onclick="cerrarModal(true)" style="background:#ff7675; color:white; border:none; padding:10px; border-radius:10px; width:100%;">Sí, eliminar</button>
+            <button onclick="cerrarModal(false)" style="background:#ccc; color:white; border:none; padding:10px; border-radius:10px; width:100%; margin-top:5px">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="view-login" class="card active-init">
+        <h1>Mango Postres</h1>
+        <p>Ingresa tus datos para ver tus puntos</p>
+        <input type="text" id="reg-name" placeholder="Nombre y Apellido">
+        <input type="email" id="reg-email" placeholder="Email">
+        <button onclick="registrarUsuario()">Ver mi Tarjeta</button>
+        <span class="admin-link" onclick="cambiarPantalla('view-admin-login')">Acceso Administrativo</span>
+    </div>
+
+    <div id="view-admin-login" class="card">
+        <h1>Admin Login</h1>
+        <p>Introduce la contraseña</p>
+        <input type="password" id="admin-pass" placeholder="Contraseña">
+        <button onclick="validarAdmin()">Entrar al Panel</button>
+        <button onclick="cambiarPantalla('view-login')" style="background:#eee; color:#dcbdbd;">Volver</button>
+    </div>
+
+    <div id="view-user" class="card">
+        <h1 id="user-greeting">Hola</h1>
+        <p>Has completado <strong id="count-visitas">0</strong> de 10 visitas</p>
+        <div class="grid-puntos" id="user-grid"></div>
+        <button onclick="location.reload()" style="background:#eee; color:#dcbdbd;">Cerrar sesión</button>
+    </div>
+
+    <div id="view-admin" class="card">
+        <h1 style="font-size: 2rem;">Panel Administrador</h1>
+        <input type="text" id="admin-search" placeholder="🔍 Buscar cliente..." oninput="actualizarPanelAdmin()">
+        <div id="admin-user-list" style="margin-top:15px"></div>
+        <button onclick="location.reload()" style="background: #ccc; margin-top: 20px;">Cerrar sesión</button>
+    </div>
+</body>
+</html>
